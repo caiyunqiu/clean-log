@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打掃紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11151e);--ink:light-dark(#16213d,#edf0f7);--mute:light-dark(#5b6580,#9aa3bb);--sun:#ffd23f;--sunInk:#16213d;--blue:light-dark(#2347c8,#8aabff);--blueBg:light-dark(#e8edfc,#1b2645);--coral:light-dark(#d23e24,#ff8f75);--coralBg:light-dark(#fff0eb,#2d1b17);--card:light-dark(#f5f6fa,#1a1f2b);--line:light-dark(#e1e4ed,#2c3243)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}h2{font-size:26px;font-weight:900}h3{font-size:18px;margin:22px 0 8px}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sun);color:var(--sunInk)}
+.top{padding-top:22px;padding-bottom:12px}
+header h1{font-size:clamp(32px,7vw,46px);font-weight:900;letter-spacing:.02em}
+header p{margin:4px 0 0;font-size:15px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:transparent;color:var(--sunInk);padding:10px 16px;min-height:46px;font-weight:700;font-size:16px;border-radius:14px 14px 0 0;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#roleTag{font-size:15px;font-weight:700;vertical-align:middle;background:var(--sunInk);color:var(--sun);border-radius:99px;padding:3px 12px;letter-spacing:0}
+#prevL{color:var(--blue);font-weight:700}
+#msg{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--coralBg);color:var(--coral);font-weight:700}
+</style>
+<header>
+  <div class="wrap top">
+    <h1>打掃紀錄 <span id="roleTag" hidden>房東檢視</span></h1>
+    <p id="sub">記錄打掃日、打勾完成的項目、寫下今天打掃的區域</p>
+  </div>
+  <div class="wrap">
+    <nav role="tablist" aria-label="頁面" id="nav" hidden>
+      <button role="tab" data-tab="log" aria-selected="true" id="tabLog">打掃日</button>
+      <button role="tab" data-tab="history" aria-selected="false">歷史紀錄</button>
+      <button role="tab" data-tab="items" aria-selected="false">清單管理</button>
+    </nav>
+  </div>
+</header>
+<div class="wrap"><p id="msg">正在載入紀錄…</p></div>
+
+<style>
+main{padding-bottom:48px}
+section{padding-top:18px}
+.day{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.day label{font-weight:700;margin-inline-end:4px}
+.day input{font-size:18px;font-weight:700;padding:8px 12px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+.ib{min-width:46px;min-height:46px;border:2px solid var(--line);background:var(--bg);border-radius:12px;font-size:20px;font-weight:700}
+.ib:hover{border-color:var(--blue)}
+#wk{font-size:22px;font-weight:900}
+#todayBtn{border:0;background:var(--blueBg);color:var(--blue);font-weight:700;border-radius:10px;padding:8px 12px;min-height:44px}
+.prog{display:flex;align-items:center;gap:16px;margin:18px 0 6px}
+.prog b{font-size:44px;font-weight:900;line-height:1;white-space:nowrap}
+.prog span{color:var(--mute);font-size:15px}
+.bar{flex:1;height:14px;background:var(--card);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .3s}
+#upd{font-size:14px;color:var(--mute);margin:0 0 12px}
+.rules{background:var(--coralBg);border-radius:16px;padding:12px 16px;margin:12px 0}
+.rules b{color:var(--coral)}
+.rules ul{margin:4px 0 0;padding-inline-start:20px}
+.rules li{margin:2px 0}
+.tasks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tasks li{background:var(--card);border-radius:16px;padding:4px 14px;border:2px solid transparent;transition:background .2s}
+.tasks li.done{background:var(--blueBg);border-color:var(--blue)}
+.task{display:flex;gap:14px;align-items:flex-start;padding:10px 0;min-height:48px;cursor:pointer}
+.task input{width:26px;height:26px;margin:1px 0 0;flex:none;accent-color:var(--blue);cursor:pointer}
+.task b{display:block;font-size:17px;font-weight:700}
+.task small{display:inline-block;color:var(--mute);font-size:13px;margin-top:4px;background:var(--bg);border-radius:99px;padding:1px 10px}
+.area{padding:0 0 12px 40px}
+.area textarea{border-color:var(--sun);font-size:16px}
+.done .task b{color:var(--blue)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}
+.tasks .thumbs{padding:0 0 10px 40px}
+.th{position:relative;width:72px;height:72px;border-radius:12px;overflow:hidden;border:0;padding:0;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.thw{position:relative}
+.rm{position:absolute;top:-6px;right:-6px;width:28px;height:28px;border-radius:50%;border:2px solid var(--bg);background:var(--ink);color:var(--bg);font-size:14px;line-height:1;padding:0}
+.field{margin-top:22px}
+.field>label,.lab{display:block;font-weight:900;font-size:18px;margin-bottom:6px}
+textarea{width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);resize:vertical}
+textarea:focus{border-color:var(--blue);outline:none}
+.upl{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:2px dashed var(--blue);color:var(--blue);border-radius:12px;font-weight:700;cursor:pointer;margin-top:8px}
+.upl:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{border:0;background:var(--blue);color:#fff;font-weight:700;padding:12px 20px;min-height:48px;border-radius:14px;font-size:16px}
+:root .btn{color:light-dark(#fff,#0f1630)}
+#saved{color:var(--mute);font-size:14px}
+#copyOut{margin-top:10px;font-size:14px}
+.empty{background:var(--card);border-radius:16px;padding:18px;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+
+<section id="v-log" role="tabpanel">
+  <div class="day">
+    <label for="date">打掃日</label>
+    <button class="ib" id="prev" aria-label="前一天">‹</button>
+    <input type="date" id="date">
+    <button class="ib" id="next" aria-label="後一天">›</button>
+    <span id="wk"></span>
+    <button id="todayBtn">回到今天</button>
+  </div>
+  <div class="prog"><b id="cnt">0 / 0</b><div class="bar"><i id="barI"></i></div><span id="pct"></span></div>
+  <p id="upd"></p>
+  <div id="rules" class="rules" hidden></div>
+  <ul id="tasks" class="tasks"></ul>
+  <div id="noItems" class="empty" hidden>清單還是空的，到「清單管理」新增項目。</div>
+
+  <div class="field" id="areasF">
+    <label for="areas">今天打掃的區域</label>
+    <textarea id="areas" rows="3" placeholder="例如：客廳窗戶、廚房置物箱、主臥地板"></textarea>
+  </div>
+  <div class="field">
+    <label for="note">備註給屋主</label>
+    <textarea id="note" rows="2" placeholder="例如：洗碗精快用完了、oduss 今天吃很多"></textarea>
+  </div>
+  <div class="field">
+    <div class="lab">今天的照片</div>
+    <div id="photos" class="thumbs"></div>
+    <label class="upl" id="photoUpl">＋ 加照片<input type="file" accept="image/*" multiple id="photoIn" class="vh"></label>
+  </div>
+  <div class="acts">
+    <button id="copy" class="btn">複製這天的紀錄（貼給屋主）</button>
+    <span id="saved"></span>
+  </div>
+  <textarea id="copyOut" rows="8" readonly hidden aria-label="紀錄文字"></textarea>
+</section>
+
+<style>
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:14px 0 18px}
+.stats div{font-size:14px;color:var(--mute)}
+.stats b{display:block;font-size:34px;font-weight:900;color:var(--ink);line-height:1.1}
+#hist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.hi{display:block;width:100%;text-align:start;background:var(--card);border:2px solid transparent;border-radius:16px;padding:14px 16px}
+.hi:hover{border-color:var(--blue)}
+.hh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.hh b{font-size:20px;font-weight:900}
+.hh span{font-weight:700;color:var(--blue);white-space:nowrap}
+.hi .bar{height:8px;margin:8px 0;background:var(--bg)}
+.hi p{margin:2px 0;font-size:15px}
+.hi .mute{font-size:14px}
+.hl{margin:8px 0 0;font-size:15px}
+.hl summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:32px}
+.hl ul{margin:4px 0;padding-inline-start:20px}
+.hl .ok{color:var(--blue)}.hl .no{color:var(--mute)}
+.hgo{border:0;background:var(--bg);color:var(--blue);font-weight:700;border-radius:10px;padding:8px 12px;min-height:44px;margin-top:8px}
+</style>
+<section id="v-history" role="tabpanel" hidden>
+  <h2>歷史紀錄</h2>
+  <div class="stats"><div><b id="sMonth">0</b>本月打掃次數</div><div><b id="sAll">0</b>總共</div><div><b id="sLast">—</b>最近一次</div></div>
+  <ol id="hist"></ol>
+  <div id="histEmpty" class="empty" hidden>還沒有紀錄。到「打掃日」開始打勾吧。</div>
+</section>
+
+<style>
+.ml{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mrow{background:var(--card);border-radius:16px;padding:12px}
+.mrow input[type=text]{width:100%;border:2px solid transparent;background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px;font-size:16px}
+.mrow input[type=text]:focus{border-color:var(--blue);outline:none}
+.mrow .mt{font-weight:700}
+.mrow .mn{margin-top:6px;font-size:16px;color:var(--mute)}
+.mrow .thumbs{margin-top:8px}
+.mact{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.sb{border:0;background:var(--bg);border-radius:10px;padding:8px 12px;min-height:44px;font-size:15px;font-weight:700}
+.sb:hover{color:var(--blue)}
+.sb.del{color:var(--coral)}
+.mact .upl{margin:0;border-width:2px;padding:6px 12px;font-size:15px}
+.cdel{margin-top:8px;background:var(--coralBg);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cdel .yes{background:var(--coral);color:#fff}
+.mrow.off{opacity:.55}
+.mrow .tag{font-size:13px;font-weight:700;color:var(--coral);margin-inline-start:6px}
+.ck{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--blue)}
+#addF .ck{flex-basis:100%;min-height:36px}
+#addF{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;background:var(--sun);color:var(--sunInk);padding:14px;border-radius:16px}
+#addF input,#addF select{min-height:48px;border:0;border-radius:12px;padding:8px 12px;font-size:16px;background:#fff;color:#16213d}
+#addF input{flex:1 1 220px}
+#addF button{min-height:48px;border:0;border-radius:12px;padding:8px 20px;font-weight:900;background:var(--sunInk);color:#fff;font-size:16px}
+.foot{font-size:14px;margin-top:26px}
+</style>
+<section id="v-items" role="tabpanel" hidden>
+  <h2>清單管理</h2>
+  <p class="mute">屋主可以在這裡新增、修改、刪除項目，也能附上參考照片（例如東西要擺的位置）。改完會自動儲存。</p>
+  <form id="addF">
+    <input type="text" id="addT" placeholder="新增項目，例如：清理陽台排水孔" aria-label="新項目">
+    <input type="text" id="addN" placeholder="備註或頻率，例如：兩週一次 / 每次來" aria-label="備註或頻率">
+    <select id="addK" aria-label="種類"><option value="task">要打勾的項目</option><option value="rule">注意事項</option></select>
+    <label class="ck"><input type="checkbox" id="addA">打勾時要填寫「打掃了哪個區域」</label>
+    <button type="submit">新增</button>
+  </form>
+  <h3>要打勾的項目</h3>
+  <ul id="mTasks" class="ml"></ul>
+  <h3>注意事項（不用打勾，會顯示在打掃日最上面）</h3>
+  <ul id="mRules" class="ml"></ul>
+  <p class="foot mute" id="ownerFoot">資料存在 Google 試算表裡，照片存在雲端硬碟的「房屋打掃紀錄圖片」資料夾。房東用她自己的專屬連結打開，只會看到「歷史紀錄」和「清單管理」。</p>
+</section>
+<style>
+#v-pass form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#v-pass input{flex:1 1 200px;min-height:48px;font-size:18px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
+#passErr{color:var(--coral);font-weight:700}
+</style>
+<section id="v-pass" hidden>
+  <h2>這個網頁不公開</h2>
+  <p class="mute">請用傳給你的專屬連結打開。如果你手上有連結，也可以把整條連結貼在下面。</p>
+  <form id="passF"><input type="text" id="passIn" autocomplete="off" aria-label="專屬連結" placeholder="貼上專屬連結"><button class="btn" type="submit">打開</button></form>
+  <p id="passErr" hidden>這條連結沒有權限，請確認有沒有複製完整。</p>
+</section>
+</main>
+
+<style>
+#lb{position:fixed;inset:0;background:rgba(10,14,24,.92);display:flex;align-items:center;justify-content:center;padding:56px 12px 12px;z-index:9}
+#lb img{max-width:100%;max-height:100%;border-radius:10px}
+#lbX{position:absolute;top:10px;right:10px;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:#fff;color:#16213d;font-weight:700}
+</style>
+<div id="lb" role="dialog" aria-label="照片" hidden><button id="lbX">關閉</button><img id="lbI" alt=""></div>
+<script>
+/* ================================================================
+ *  設定：把 Apps Script「部署」後拿到的網址貼在下面引號裡
+ *  （網址長得像 https://script.google.com/macros/s/xxxxxxxx/exec）
+ * ================================================================ */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxyJk5cfgZl1xcFJ3ExqCITghLADPv4SSk9gHWejcN1cFScGWLXEsNe5x9jCnM0Rtfe/exec';
+
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const WK='日一二三四五六';
+const dlabel=s=>{const d=parse(s);return `${d.getMonth()+1}/${d.getDate()}（${WK[d.getDay()]}）`};
+const pic=(id,w)=>'https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w'+(w||400);
+const hm=t=>{const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* the key comes from the private link (?k=…); remember it and tidy it out of the address bar */
+{const u=new URL(location.href),k=u.searchParams.get('k');
+ if(k){store.set('cleanlog.key',k);u.searchParams.delete('k');try{history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(e){}}}
+let landlord=false;
+let items=[],logs={},curDate=ymd(new Date()),tab='log';
+let ready=false,taskSig='',manageDirty=false,inflight=0,qp=Promise.resolve();
+const timers={};
+
+function msg(t){const m=$('msg');m.textContent=t||'';m.hidden=!t}
+const canWrite=()=>ready;
+const allTasks=()=>items.filter(i=>i.kind!=='rule');
+const allRules=()=>items.filter(i=>i.kind==='rule');
+const tasks=()=>allTasks().filter(i=>i.active!==false);
+const rules=()=>allRules().filter(i=>i.active!==false);
+const sortItems=()=>items.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+
+/* ---------- talking to the spreadsheet ---------- */
+async function call(action,payload){
+  let r;
+  try{r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,key:store.get('cleanlog.key'),...(payload||{})})})}
+  catch(e){throw {error:'network'}}
+  let j;try{j=await r.json()}catch(e){throw {error:'bad_response'}}
+  if(!j.ok)throw j;
+  return j;
+}
+function fail(e){
+  const c=e&&e.error;
+  if(c==='passcode')return askPass(true);
+  if(c==='network')return msg('連不到試算表，請檢查網路後再試一次。剛剛的修改可能沒有存到。');
+  msg('儲存失敗：'+(c||'請稍後再試一次'));
+}
+function enqueue(fn){
+  inflight++;$('saved').textContent='儲存中…';
+  qp=qp.then(fn).then(()=>{if(inflight===1)$('saved').textContent='已儲存 '+hm(Date.now())}).catch(e=>{fail(e);$('saved').textContent=''}).finally(()=>{inflight--});
+  return qp;
+}
+async function load(){
+  if(inflight>0)return;
+  try{
+    const r=await call('all');
+    if(inflight>0)return;
+    items=r.items||[];sortItems();
+    const m={};for(const l of r.logs||[])m[l.date]=l;logs=m;
+    const first=!ready;ready=true;if(first)taskSig='';
+    applyRole(r.role);msg('');$('v-pass').hidden=true;$('nav').hidden=false;show(location.hash.slice(1)||tab);renderAll();
+  }catch(e){
+    if(e&&e.error==='passcode')return askPass(!!store.get('cleanlog.key'));
+    msg(e&&e.error==='network'?'連不到試算表，請檢查網路，或確認 API 網址有沒有貼對。':'讀取失敗：'+((e&&e.error)||'未知錯誤'));
+  }
+}
+function askPass(wrong){
+  for(const s of ['log','history','items'])$('v-'+s).hidden=true;
+  $('v-pass').hidden=false;$('nav').hidden=true;$('passErr').hidden=!wrong;msg('');
+  setTimeout(()=>$('passIn').focus(),0);
+}
+$('passF').addEventListener('submit',e=>{e.preventDefault();const v=$('passIn').value.trim(),m=v.match(/[?&]k=([^&#\s]+)/);
+  store.set('cleanlog.key',m?decodeURIComponent(m[1]):v);$('passIn').value='';load()});
+
+/* ---------- log writes ---------- */
+function blankLog(d){return {date:d,done:{},doneNames:[],missedNames:[],total:0,areas:'',areaText:{},note:'',photos:[]}}
+function saveLog(d,patch){
+  const cur=logs[d]||blankLog(d),next={...cur};
+  for(const k in patch){const v=patch[k];next[k]=(k==='done'||k==='areaText')?{...(cur[k]||{}),...v}:v}
+  next.updatedAt=Date.now();logs[d]=next;renderAll();
+  return enqueue(async()=>{const r=await call('saveLog',{date:d,patch});if(inflight===1){logs[d]=r.log;renderAll()}});
+}
+function toggle(id,on){
+  const d=curDate,done={...(logs[d]?.done||{}),[id]:on};
+  saveLog(d,{done:{[id]:on},doneNames:tasks().filter(i=>done[i.id]).map(i=>i.text),missedNames:tasks().filter(i=>!done[i.id]).map(i=>i.text),total:tasks().length});
+}
+/* text fields: 'note', 'areas', or 'area-<itemId>' */
+const pend={};
+const fieldVal=(log,f)=>f.startsWith('area-')?(log?.areaText?.[f.slice(5)]||''):(log?.[f]||'');
+function queueText(f,el){pend[f]={d:curDate,v:el.value};clearTimeout(timers[f]);timers[f]=setTimeout(()=>flushText(f),900)}
+function flushText(f){
+  clearTimeout(timers[f]);const p=pend[f];if(!p)return;delete pend[f];
+  if(fieldVal(logs[p.d],f)===p.v)return;
+  saveLog(p.d,f.startsWith('area-')?{areaText:{[f.slice(5)]:p.v}}:{[f]:p.v});
+}
+const flushAll=()=>Object.keys(pend).forEach(flushText);
+function areaLines(log){
+  const out=[],m=log?.areaText||{};
+  for(const [id,v] of Object.entries(m)){if(!v)continue;const it=items.find(i=>i.id===id);out.push((it?it.text+'：':'')+v)}
+  if(log?.areas)out.push(log.areas);
+  return out;
+}
+
+/* ---------- photos ---------- */
+async function toB64(f){
+  try{const bm=await createImageBitmap(f),s=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+    c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return {data:c.toDataURL('image/jpeg',.85).split(',')[1],mime:'image/jpeg'}}
+  catch(e){const d=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+    return {data:String(d).split(',')[1],mime:f.type||'image/jpeg'}}
+}
+async function upload(files,name){
+  const ids=[];
+  for(const f of files){msg(`照片上傳中…（${ids.length+1}/${files.length}）`);
+    try{const b=await toB64(f);const r=await call('upload',{...b,name});ids.push(r.id)}
+    catch(e){fail(e);return ids}}
+  msg('');return ids;
+}
+function thumbs(ids,kind,owner){
+  return (ids||[]).map(id=>`<span class="thw"><button class="th" data-img="${esc(id)}" aria-label="放大照片"><img src="${esc(pic(id))}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>${owner&&canWrite()?`<button class="rm" data-rm="${esc(id)}" data-k="${kind}" data-o="${esc(owner)}" aria-label="刪除照片">✕</button>`:''}</span>`).join('');
+}
+
+/* ---------- render: day ---------- */
+function renderLog(){
+  const log=logs[curDate]||{},done=log.done||{},T=tasks(),R=rules();
+  $('date').value=curDate;$('wk').textContent='星期'+WK[parse(curDate).getDay()];
+  $('todayBtn').hidden=curDate===ymd(new Date());
+  $('rules').hidden=!R.length;
+  $('rules').innerHTML=R.length?`<b>注意事項</b><ul>${R.map(r=>`<li>${esc(r.text)}${r.note?`<span class="mute">（${esc(r.note)}）</span>`:''}${(r.images||[]).length?`<div class="thumbs" style="margin:6px 0">${thumbs(r.images)}</div>`:''}</li>`).join('')}</ul>`:'';
+  const sig=T.map(i=>[i.id,i.text,i.note,!!i.needsArea,(i.images||[]).join()].join('~')).join('|')+canWrite();
+  const ul=$('tasks');
+  if(sig!==taskSig&&!ul.contains(document.activeElement)){taskSig=sig;
+    ul.innerHTML=T.map(i=>`<li data-id="${esc(i.id)}"><label class="task"><input type="checkbox" data-t="${esc(i.id)}" ${canWrite()?'':'disabled'}><span><b>${esc(i.text)}</b>${i.note?`<small>${esc(i.note)}</small>`:''}</span></label>${i.needsArea?`<div class="area"><textarea rows="2" id="area-${esc(i.id)}" data-f="area-${esc(i.id)}" placeholder="請填寫今天打掃了哪個區域（例：客廳窗戶、淺藍箱）" aria-label="${esc(i.text)}：打掃了哪個區域"></textarea></div>`:''}${(i.images||[]).length?`<div class="thumbs">${thumbs(i.images)}</div>`:''}</li>`).join('');
+  }
+  for(const ta of ul.querySelectorAll('textarea[data-f]')){const f=ta.dataset.f;if(document.activeElement!==ta&&!pend[f])ta.value=fieldVal(log,f);ta.disabled=!canWrite()}
+  $('areasF').hidden=T.some(i=>i.needsArea)&&!log.areas;
+  let n=0;
+  for(const li of ul.children){const on=!!done[li.dataset.id];if(on)n++;li.classList.toggle('done',on);li.querySelector('input').checked=on}
+  $('noItems').hidden=!ready||T.length>0;
+  $('cnt').textContent=`${n} / ${T.length}`;
+  const pc=T.length?Math.round(n/T.length*100):0;$('barI').style.width=pc+'%';$('pct').textContent=pc+'%';
+  $('upd').textContent=log.updatedAt?'最後更新：'+hm(log.updatedAt):(ready?'這天還沒有紀錄':'');
+  for(const f of ['areas','note']){const el=$(f);if(document.activeElement!==el&&!pend[f])el.value=log[f]||'';el.disabled=!canWrite()}
+  $('photos').innerHTML=thumbs(log.photos,'log',curDate)||'<span class="mute">還沒有照片</span>';
+  $('photoUpl').hidden=!canWrite();
+}
+
+/* ---------- render: history ---------- */
+function renderHist(){
+  const L=Object.values(logs).filter(l=>l.date&&((l.doneNames||[]).length||areaLines(l).length||l.note||(l.photos||[]).length)).sort((a,b)=>a.date<b.date?1:-1);
+  const m=ymd(new Date()).slice(0,7);
+  $('sMonth').textContent=L.filter(l=>l.date.startsWith(m)).length;$('sAll').textContent=L.length;
+  $('sLast').textContent=L[0]?dlabel(L[0].date):'—';
+  $('histEmpty').hidden=L.length>0||!ready;
+  $('histEmpty').textContent=landlord?'還沒有打掃紀錄。':'還沒有紀錄。到「打掃日」開始打勾吧。';
+  $('hist').innerHTML=L.map(l=>{const D=l.doneNames||[],M=l.missedNames||[],n=D.length,t=Number(l.total)||n,pc=t?Math.round(n/t*100):0,A=areaLines(l);
+    return `<li><div class="hi"><div class="hh"><b>${esc(dlabel(l.date))}</b><span>完成 ${n} / ${t}</span></div><div class="bar"><i style="width:${pc}%"></i></div>${A.map(a=>`<p>區域　${esc(a)}</p>`).join('')}${l.note?`<p>備註　${esc(l.note)}</p>`:''}
+<details class="hl"><summary>已完成（${n}）・未完成（${M.length}）</summary><ul>${D.map(x=>`<li class="ok">✓ ${esc(x)}</li>`).join('')}${M.map(x=>`<li class="no">○ ${esc(x)}</li>`).join('')}</ul></details>
+${(l.photos||[]).length?`<div class="thumbs" style="margin-top:8px">${thumbs(l.photos)}</div>`:''}${landlord?'':`<button class="hgo" data-d="${esc(l.date)}">打開這天 →</button>`}</div></li>`}).join('');
+}
+
+/* ---------- render: manage ---------- */
+function mrow(i){
+  const w=canWrite(),off=i.active===false;
+  return `<li class="mrow${off?' off':''}" data-id="${esc(i.id)}">
+${off?'<span class="tag">停用中（打掃日不會顯示）</span>':''}
+<input type="text" class="mt" value="${esc(i.text)}" aria-label="項目名稱" ${w?'':'disabled'}>
+<input type="text" class="mn" value="${esc(i.note||'')}" placeholder="備註或頻率（例如：兩週一次 / 每次來）" aria-label="備註或頻率" ${w?'':'disabled'}>
+${i.kind!=='rule'?`<label class="ck"><input type="checkbox" class="na" ${i.needsArea?'checked':''} ${w?'':'disabled'}>打勾時要填寫「打掃了哪個區域」</label>`:''}
+${(i.images||[]).length?`<div class="thumbs">${thumbs(i.images,'item',i.id)}</div>`:''}
+${w?`<div class="mact"><label class="upl">＋ 參考照片<input type="file" accept="image/*" multiple class="vh" data-up="${esc(i.id)}"></label><button class="sb" data-a="up" aria-label="往上移">↑</button><button class="sb" data-a="down" aria-label="往下移">↓</button><button class="sb" data-a="off">${off?'重新啟用':'停用'}</button><button class="sb" data-a="kind">${i.kind==='rule'?'改成要打勾':'改成注意事項'}</button><button class="sb del" data-a="del">刪除</button></div>
+<div class="cdel" hidden>確定刪除「${esc(i.text)}」？參考照片也會一起刪掉。<button class="sb yes" data-a="yes">刪除</button><button class="sb" data-a="no">取消</button></div>`:''}
+</li>`;
+}
+function renderManage(){
+  const box=$('v-items');
+  if(box.contains(document.activeElement)&&document.activeElement.matches('input[type=text]')){manageDirty=true;return}
+  manageDirty=false;
+  $('mTasks').innerHTML=allTasks().map(mrow).join('')||'<li class="empty">還沒有項目</li>';
+  $('mRules').innerHTML=allRules().map(mrow).join('')||'<li class="empty">沒有注意事項</li>';
+  $('addF').hidden=!canWrite();
+}
+function renderAll(){renderLog();renderHist();renderManage()}
+
+/* ---------- tabs & role ---------- */
+function applyRole(role){
+  const was=landlord;landlord=role==='landlord';
+  $('tabLog').hidden=landlord;$('roleTag').hidden=!landlord;$('ownerFoot').hidden=landlord;
+  $('sub').textContent=landlord?'查看打掃紀錄、管理打掃清單':'記錄打掃日、打勾完成的項目、寫下今天打掃的區域';
+  document.title=landlord?'打掃紀錄（房東檢視）':'打掃紀錄';
+  if(was!==landlord&&landlord&&tab==='log')tab='history';
+}
+function show(t){
+  tab=['log','history','items'].includes(t)?t:(landlord?'history':'log');
+  if(landlord&&tab==='log')tab='history';
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.tab===tab);
+  for(const s of ['log','history','items'])$('v-'+s).hidden=!ready||!$('v-pass').hidden||s!==tab;
+}
+for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>{location.hash=b.dataset.tab;show(b.dataset.tab)});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- day events ---------- */
+function goDate(d){flushAll();curDate=d;taskSig='';$('copyOut').hidden=true;renderLog()}
+$('date').addEventListener('change',e=>{if(e.target.value)goDate(e.target.value)});
+$('prev').addEventListener('click',()=>{const d=parse(curDate);d.setDate(d.getDate()-1);goDate(ymd(d))});
+$('next').addEventListener('click',()=>{const d=parse(curDate);d.setDate(d.getDate()+1);goDate(ymd(d))});
+$('todayBtn').addEventListener('click',()=>goDate(ymd(new Date())));
+$('tasks').addEventListener('change',e=>{const id=e.target.dataset.t;if(!id)return;if(!canWrite()){e.target.checked=!e.target.checked;return}
+  e.target.closest('li').classList.toggle('done',e.target.checked);toggle(id,e.target.checked)});
+for(const f of ['areas','note']){$(f).addEventListener('input',()=>queueText(f,$(f)));$(f).addEventListener('blur',()=>flushText(f))}
+$('tasks').addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&canWrite())queueText(f,e.target)});
+$('tasks').addEventListener('focusout',e=>{const f=e.target.dataset.f;if(f)flushText(f);setTimeout(()=>{if(!$('tasks').contains(document.activeElement))renderLog()},0)});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.hgo');if(!b)return;goDate(b.dataset.d);location.hash='log';show('log');scrollTo(0,0)});
+$('photoIn').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length||!canWrite())return;
+  const d=curDate,ids=await upload(files,'打掃_'+d);if(ids.length)saveLog(d,{photos:[...(logs[d]?.photos||[]),...ids]})});
+$('copy').addEventListener('click',async()=>{
+  const log=logs[curDate]||{},done=log.done||{},T=tasks(),y=T.filter(i=>done[i.id]),n=T.filter(i=>!done[i.id]);
+  const A=T.filter(i=>i.needsArea).map(i=>{const v=$('area-'+i.id)?.value.trim();return v?i.text+'：'+v:''}).filter(Boolean);
+  if($('areas').value.trim())A.push($('areas').value.trim());
+  const txt=[`${dlabel(curDate)} 打掃紀錄`,`完成 ${y.length}/${T.length}`,...y.map(i=>'✓ '+i.text),...(n.length?['','還沒做：',...n.map(i=>'・'+i.text)]:[]),...(A.length?['','打掃區域：',...A]:[]),...(($('note').value)?['','備註：'+$('note').value]:[])].join('\n');
+  try{await navigator.clipboard.writeText(txt);$('saved').textContent='已複製，可以直接貼到訊息裡'}
+  catch(e){const o=$('copyOut');o.value=txt;o.hidden=false;o.focus();o.select();$('saved').textContent='請長按下面的文字複製'}
+});
+
+/* ---------- photo viewer + removal ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-img]');if(t){$('lbI').src=pic(t.dataset.img,1600);$('lb').hidden=false;$('lbX').focus();return}
+  const r=e.target.closest('[data-rm]');if(!r||!canWrite())return;
+  const id=r.dataset.rm,o=r.dataset.o;
+  if(r.dataset.k==='log')saveLog(o,{photos:(logs[o]?.photos||[]).filter(x=>x!==id)});
+  else{const it=items.find(i=>i.id===o);if(it)upd(o,{images:(it.images||[]).filter(x=>x!==id)})}
+  enqueue(()=>call('deleteFile',{id}));
+});
+const closeLb=()=>{$('lb').hidden=true;$('lbI').src=''};
+$('lbX').addEventListener('click',closeLb);$('lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLb()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lb').hidden)closeLb()});
+
+/* ---------- manage events ---------- */
+function upd(id,patch){
+  const it=items.find(i=>i.id===id);if(!it)return;Object.assign(it,patch);sortItems();taskSig='';renderAll();
+  enqueue(()=>call('updateItem',{id,patch}));
+}
+$('v-items').addEventListener('change',async e=>{
+  const li=e.target.closest('.mrow');if(!li||!canWrite())return;const id=li.dataset.id,it=items.find(i=>i.id===id);if(!it)return;
+  if(e.target.classList.contains('mt')){const v=e.target.value.trim();if(!v){e.target.value=it.text;return}if(v!==it.text)upd(id,{text:v})}
+  else if(e.target.classList.contains('mn')){const v=e.target.value.trim();if(v!==(it.note||''))upd(id,{note:v})}
+  else if(e.target.classList.contains('na')){upd(id,{needsArea:e.target.checked})}
+  else if(e.target.dataset.up){const files=[...e.target.files];e.target.value='';if(!files.length)return;const ids=await upload(files,'參考_'+it.text.slice(0,12));
+    const cur=items.find(i=>i.id===id);if(ids.length&&cur)upd(id,{images:[...(cur.images||[]),...ids]})}
+});
+$('v-items').addEventListener('focusout',()=>setTimeout(()=>{if(manageDirty)renderManage()},0));
+$('v-items').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||!canWrite())return;const li=b.closest('.mrow'),id=li.dataset.id,it=items.find(i=>i.id===id);if(!it)return;
+  const a=b.dataset.a,cd=li.querySelector('.cdel');
+  if(a==='del'){cd.hidden=false;cd.querySelector('.yes').focus()}
+  else if(a==='no'){cd.hidden=true}
+  else if(a==='yes'){items=items.filter(i=>i.id!==id);taskSig='';renderAll();enqueue(()=>call('deleteItem',{id}))}
+  else if(a==='off'){upd(id,{active:it.active===false})}
+  else if(a==='kind'){upd(id,{kind:it.kind==='rule'?'task':'rule',order:Math.max(0,...items.map(i=>Number(i.order)||0))+10})}
+  else if(a==='up'||a==='down'){const list=it.kind==='rule'?allRules():allTasks(),ix=list.indexOf(it),j=a==='up'?ix-1:ix+1;if(j<0||j>=list.length)return;
+    const other=list[j];let oa=Number(it.order)||ix*10,ob=Number(other.order)||j*10;if(oa===ob)ob=oa+(a==='up'?-1:1);
+    upd(other.id,{order:oa});upd(id,{order:ob})}
+});
+$('addF').addEventListener('submit',e=>{e.preventDefault();if(!canWrite())return;const t=$('addT').value.trim();if(!t)return;
+  const k=$('addK').value,item={text:t,note:$('addN').value.trim(),kind:k,needsArea:k==='task'&&$('addA').checked,active:true,order:Math.max(0,...items.map(i=>Number(i.order)||0))+10,images:[]};
+  $('addT').value='';$('addN').value='';$('addA').checked=false;
+  enqueue(async()=>{const r=await call('addItem',{item});items.push(r.item);sortItems();taskSig='';renderAll()});
+});
+
+/* ---------- boot ---------- */
+show(location.hash.slice(1)||tab);
+if(!/^https:\/\/script\.google\.com\//.test(API_URL))msg('還沒設定 API 網址：請打開 index.html，把 Apps Script 的網址貼到 API_URL 那一行。');
+else{
+  load();
+  setInterval(()=>{if(!document.hidden)load()},30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+}
+</script>
+</body>
+</html>
