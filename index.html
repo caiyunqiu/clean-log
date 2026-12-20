@@ -281,6 +281,10 @@ async function load(){
   if(inflight>0)return;
   try{
     const r=await call('all');
+    if(r.role!=='cleaner'&&r.role!=='landlord'){
+      for(const x of ['log','history','items'])$('v-'+x).hidden=true;$('nav').hidden=true;ready=false;
+      return msg('Apps Script 還在用舊版程式：請把 Code.gs 換成新版，並在「部署 → 管理部署作業」部署「新版本」。');
+    }
     if(inflight>0)return;
     items=r.items||[];sortItems();
     const m={};for(const l of r.logs||[])m[l.date]=l;logs=m;
